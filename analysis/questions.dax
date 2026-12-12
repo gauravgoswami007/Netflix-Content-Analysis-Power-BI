@@ -1,0 +1,96 @@
+// Companion queries for the six questions. These are additional checks,
+// separate from the seven measures saved in the report.
+// Run in DAX Query View against the loaded Netflix table.
+// Each EVALUATE expression can be run separately. No model changes are needed.
+
+// Q1. One leader per format in the most recent 50 release years.
+// Rank by the product stored in Power Query. Use ID to break any exact tie.
+EVALUATE
+VAR _endYear = MAX ( 'Netflix'[Release_year] )
+VAR _recent =
+    FILTER (
+        'Netflix',
+        'Netflix'[Release_year] >= _endYear - 49
+            && 'Netflix'[Release_year] <= _endYear
+    )
+VAR _film = TOPN ( 1, FILTER ( _recent, 'Netflix'[Type] = "MOVIE" ),
+    'Netflix'[Overrall_Score], DESC, 'Netflix'[ID], ASC )
+VAR _show = TOPN ( 1, FILTER ( _recent, 'Netflix'[Type] = "SHOW" ),
+    'Netflix'[Overrall_Score], DESC, 'Netflix'[ID], ASC )
+RETURN
+    SELECTCOLUMNS (
+        UNION ( _film, _show ),
+        "Format", 'Netflix'[Type], "ID", 'Netflix'[ID], "Title", 'Netflix'[Title],
+        "Released", 'Netflix'[Release_year], "IMDb", 'Netflix'[Imdb_score],
+        "Votes", 'Netflix'[Imdb_votes], "Overall score", 'Netflix'[Overrall_Score]
+    )
+
+// Q2. Compare like with like. Both shares use the full dataset as their time base.
+// The share columns return decimals. Multiply by 100 for percentages.
+EVALUATE
+VAR _endYear = MAX ( 'Netflix'[Release_year] )
+VAR _movies = FILTER ( 'Netflix', 'Netflix'[Type] = "MOVIE" )
+VAR _recent = FILTER ( 'Netflix', 'Netflix'[Release_year] >= _endYear - 19 )
+VAR _recentMovies = FILTER ( _recent, 'Netflix'[Type] = "MOVIE" )
+RETURN
+    ROW (
+        "From", _endYear - 19, "To", _endYear,
+        "Recent movies", COUNTROWS ( _recentMovies ), "Movies", COUNTROWS ( _movies ),
+        "Movie share", DIVIDE ( COUNTROWS ( _recentMovies ), COUNTROWS ( _movies ) ),
+        "Recent titles", COUNTROWS ( _recent ), "Titles", COUNTROWS ( 'Netflix' ),
+        "Title share", DIVIDE ( COUNTROWS ( _recent ), COUNTROWS ( 'Netflix' ) )
+    )
+
+// Q2-Q5. The complete release-year series, including the earlier titles.
+// Votes and runtime use the values stored in the report, including zeros.
+EVALUATE
+    SUMMARIZECOLUMNS (
+        'Netflix'[Release_year],
+        "Titles", COUNTROWS ( 'Netflix' ),
+        "Movies", COALESCE ( CALCULATE ( COUNTROWS ( 'Netflix' ), 'Netflix'[Type] = "MOVIE" ), 0 ),
+        "Shows", COALESCE ( CALCULATE ( COUNTROWS ( 'Netflix' ), 'Netflix'[Type] = "SHOW" ), 0 ),
+        "Mean rating", AVERAGE ( 'Netflix'[Imdb_score] ),
+        "Mean votes", AVERAGE ( 'Netflix'[Imdb_votes] ),
+        "Median votes", MEDIAN ( 'Netflix'[Imdb_votes] ),
+        "Mean minutes", AVERAGE ( 'Netflix'[Runtime] ),
+        "Movie minutes", CALCULATE ( AVERAGE ( 'Netflix'[Runtime] ), 'Netflix'[Type] = "MOVIE" ),
+        "Show minutes", CALCULATE ( AVERAGE ( 'Netflix'[Runtime] ), 'Netflix'[Type] = "SHOW" )
+    )
+ORDER BY 'Netflix'[Release_year]
+
+// Q3-Q5. Ten non-overlapping five-year groups ending in the latest year.
+// Pool individual titles within each group instead of averaging annual averages.
+EVALUATE
+VAR _endYear = MAX ( 'Netflix'[Release_year] )
+VAR _starts = SELECTCOLUMNS ( GENERATESERIES ( _endYear - 49, _endYear - 4, 5 ), "First year", [Value] )
+RETURN
+    GENERATE (
+        _starts,
+        VAR _first = [First year]
+        VAR _group =
+            FILTER ( 'Netflix', 'Netflix'[Release_year] >= _first && 'Netflix'[Release_year] <= _first + 4 )
+        VAR _movies = FILTER ( _group, 'Netflix'[Type] = "MOVIE" )
+        VAR _shows = FILTER ( _group, 'Netflix'[Type] = "SHOW" )
+        RETURN
+            ROW (
+                "Last year", _first + 4, "Titles", COUNTROWS ( _group ),
+                "Movies", COALESCE ( COUNTROWS ( _movies ), 0 ), "Shows", COALESCE ( COUNTROWS ( _shows ), 0 ),
+                "Mean rating", AVERAGEX ( _group, 'Netflix'[Imdb_score] ),
+                "Mean votes", AVERAGEX ( _group, 'Netflix'[Imdb_votes] ),
+                "Median votes", MEDIANX ( _group, 'Netflix'[Imdb_votes] ),
+                "Mean minutes", AVERAGEX ( _group, 'Netflix'[Runtime] ),
+                "Movie minutes", AVERAGEX ( _movies, 'Netflix'[Runtime] ),
+                "Show minutes", AVERAGEX ( _shows, 'Netflix'[Runtime] )
+            )
+    )
+ORDER BY [First year]
+
+// Q6. Keep the missing-label group visible to show coverage. Compare movies separately.
+EVALUATE
+    SUMMARIZECOLUMNS (
+        'Netflix'[Type], 'Netflix'[Age_certification],
+        "Titles", COUNTROWS ( 'Netflix' ),
+        "Mean rating", AVERAGE ( 'Netflix'[Imdb_score] )
+    )
+ORDER BY 'Netflix'[Type], [Mean rating] DESC
+

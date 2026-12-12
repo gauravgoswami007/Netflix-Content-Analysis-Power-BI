@@ -1,0 +1,20 @@
+// Query-scoped versions of the seven saved measures. Run in DAX Query View.
+DEFINE
+    MEASURE 'Netflix'[TOTAL TITLE COUNT] = COUNT(Netflix[Title])
+    MEASURE 'Netflix'[TOTAL MOVIES] = CALCULATE(COUNT(Netflix[Type]),Netflix[Type]= "MOVIE")
+    MEASURE 'Netflix'[TOTAL SHOWS] = CALCULATE(count(Netflix[Type]),Netflix[Type] = "SHOW")
+    MEASURE 'Netflix'[AVERAGE IMDB SCORE] = AVERAGE(Netflix[Imdb_score])
+    MEASURE 'Netflix'[Average_imdb_votes] = average(Netflix[Imdb_votes])
+    MEASURE 'Netflix'[Median_IMDB_Votes] = median(Netflix[Imdb_votes])
+    MEASURE 'Netflix'[Average_Runtime] = average(Netflix[Runtime])
+
+EVALUATE
+    ROW (
+        "TOTAL TITLE COUNT", [TOTAL TITLE COUNT],
+        "TOTAL MOVIES", [TOTAL MOVIES],
+        "TOTAL SHOWS", [TOTAL SHOWS],
+        "AVERAGE IMDB SCORE", [AVERAGE IMDB SCORE],
+        "Average_imdb_votes", [Average_imdb_votes],
+        "Median_IMDB_Votes", [Median_IMDB_Votes],
+        "Average_Runtime", [Average_Runtime]
+    )
