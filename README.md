@@ -3,7 +3,7 @@
 **Gaurav Goswami** · Power BI Desktop · Power Query (M) · DAX · Excel
 
 I analysed 5,283 Netflix catalogue entries to see how the mix of movies and shows shapes trends in ratings, votes and runtime. The 182 titles released in 2022 averaged **72 minutes** across both formats, while the 90 movies released that year averaged **101 minutes**.
-
+[![Download Power BI Dashboard](https://img.shields.io/badge/Download-Power%20BI%20Dashboard-F2C811?style=for-the-badge&logo=powerbi&logoColor=black)](https://github.com/gauravgoswami007/Netflix-Content-Analysis-Power-BI/raw/refs/heads/main/Netflix%20Data.pbix)
 [View the dashboard PDF](assets/netflix-dashboard.pdf) · [Explore the six questions](#six-questions-and-findings) · [Review the cleaning steps](#power-query-workflow) · [See the DAX measures](#dax-measures)
 
 | Titles | Movies | Shows | Mean IMDb score | Release years |
@@ -232,7 +232,8 @@ in
 
 The [dashboard PDF](assets/netflix-dashboard.pdf), [annual results](analysis/release-years.csv), [five-year results](analysis/five-year-periods.csv) and [certification results](analysis/certifications.csv) can be inspected without Power BI. The CSVs were calculated from the source workbook using the report’s treatment of missing votes. Empty format-specific averages indicate that no titles of that type were present.
 
-To run the calculations in Power BI Desktop, use the original `Netflix.xlsx` workbook or a matching copy. This repository contains the presentation, formulas and aggregate results. The source workbook and editable `.pbix` are separate.
+To run the calculations in Power BI Desktop, use the original `Netflix.xlsx` workbook or a matching copy. This repository contains the presentation, formulas and aggregate results. The interactive Power BI dashboard is available for download in this repository. Open the `.pbix` file using Power BI Desktop to explore the dashboard and its interactive filters.
+
 
 1. Create a text parameter named `WorkbookPath` containing the full path to the workbook.
 2. Create a blank query named `Netflix`, paste [Netflix-reviewed.pq](model/Netflix-reviewed.pq) into Advanced Editor and select **Close & Apply**.
